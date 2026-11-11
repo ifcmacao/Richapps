@@ -6,7 +6,7 @@
 
 | 组件 | 版本/状态 |
 |---|---|
-| Git main | `142716a`（当前 HEAD，已推 GitHub；`664d2f4` 为 M2-T4/T5/T6 提交，本提交追加最终验收+交接文档） |
+| Git main | `5fde8b0`（当前 HEAD，已推 GitHub；`142716a`=最终验收+交接提交；`664d2f4`=M2-T4/T5/T6 提交）。注：`5fde8b0` 为 P0 配额重置后补测 + P1/P2 补件（报告修正、gid76 复核、唯一索引提案、3 桩指引导入包制备） |
 | Pages | `f7936ab2`（https://richapps.pages.dev/amcm/，线上字节 55,630 = 本地源文件） |
 | Worker | `a3a904c0`（amcm-api，Cron 0 23 * * * 不变） |
 | D1 amcm-db | **M2 完成时 155 指引 / 38 SUPERSEDED / 3,680 页文本**；2026-11-06 P0-3 cron 后 **158 指引**（新增 3 保险业元数据桩、pages=0，待补正文）；唯一索引 idx_guidelines_sector_titledoc 已建（⚠️ 见 P1-6：属未授权变更，待裁决） |

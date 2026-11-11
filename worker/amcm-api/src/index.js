@@ -1,7 +1,7 @@
 /**
  * AMCM 指引通 API v3
  * 路由:
- *  GET  /api/stats
+ *  GET  /api/stats  (含 missing_text：零正文指引數，便於監控告警)
  *  GET  /api/guidelines?sector=&category=&status=&q=&sort=&page=&size=
  *  GET  /api/guidelines/:id
  *  GET  /api/search?q=&locale=&limit=
@@ -258,14 +258,15 @@ async function syncNews(env) {
 }
 
 /* 摘要群發（Double Opt-in 已確認訂閱者，按行業過濾） */
-async function sendDigest(env, syncG, syncN) {
-  if (!syncG.added && !syncN.added) return { sent: 0, skipped: "無新增內容" };
+async function sendDigest(env, syncG, syncN, missingText = []) {
+  if (!syncG.added && !syncN.added && missingText.length === 0) return { sent: 0, skipped: "無新增內容" };
   const subs = await env.DB.prepare(
     "SELECT email, sectors FROM email_subscribers WHERE is_confirmed=1"
   ).all();
   if (!subs.results.length) return { sent: 0, skipped: "無已確認訂閱者" };
   const gItems = syncG.newTitles.map((t) => `<li style="margin-bottom:6px">🆕 ${t}</li>`).join("");
   const nItems = syncN.newTitles.slice(0, 10).map((t) => `<li style="margin-bottom:6px">📰 ${t}</li>`).join("");
+  const mtItems = missingText.length ? missingText.map((g) => `<li style="margin-bottom:6px">⚠️ ${g.sector === "BANKING" ? "銀行" : "保險"} · ${g.title_tc || "（無標題）"}${g.doc_number ? `（第 ${g.doc_number} 號）` : ""} — 缺正文</li>`).join("") : "";
   const today = new Date().toISOString().slice(0, 10);
   const html = `<div style="font-family:-apple-system,'Segoe UI','Noto Sans HK',sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
 <div style="background:#0f172a;color:#f59e0b;padding:22px 24px"><h1 style="margin:0;font-size:18px">AMCM 指引通 · 每日監管動態</h1>
@@ -273,6 +274,7 @@ async function sendDigest(env, syncG, syncN) {
 <div style="padding:24px;color:#334155;font-size:14px;line-height:1.8">
 ${gItems ? `<h3 style="color:#0f172a;font-size:15px">🆕 新增/更新指引（${syncG.newTitles.length}）</h3><ul style="padding-left:20px">${gItems}</ul>` : ""}
 ${nItems ? `<h3 style="color:#0f172a;font-size:15px">📰 最新動態（${syncN.newTitles.length}）</h3><ul style="padding-left:20px">${nItems}</ul>` : ""}
+${mtItems ? `<h3 style="color:#b45309;font-size:15px">⚠️ 待補正文指引（${missingText.length}）</h3><ul style="padding-left:20px;color:#b45309">${mtItems}</ul><p style="color:#b45309;font-size:12px">上述指引已同步元數據但尚無可檢索正文，請以本機 ETL 補錄後重新部署/導入。</p>` : ""}
 <p style="text-align:center;margin:24px 0"><a href="${SITE}" style="background:#d97706;color:#fff;padding:11px 30px;border-radius:8px;text-decoration:none;font-weight:700">前往 AMCM 指引通查看全文</a></p>
 <p style="color:#94a3b8;font-size:12px">本郵件僅為自動摘要，一切以 AMCM 官方發佈為準。</p>
 </div></div>`;
@@ -287,12 +289,27 @@ ${nItems ? `<h3 style="color:#0f172a;font-size:15px">📰 最新動態（${syncN
   return { sent };
 }
 
+/* 检测「零正文」指引：cron 同步只取元数据，正文由本机 ETL 补录；
+   此类指引不可读，须通过摘要邮件告警，避免被静默遗漏（M2 收尾 P0-3 发现的缺陷模式） */
+async function missingTextGuidelines(env) {
+  const r = await env.DB.prepare(
+    `SELECT g.id, g.sector, g.doc_number, g.title_tc
+     FROM guidelines g
+     WHERE (SELECT COUNT(*) FROM chunks c WHERE c.guideline_id=g.id)=0
+     ORDER BY g.sector, g.doc_number`
+  ).all();
+  return r.results.map((g) => ({
+    id: g.id, sector: g.sector, doc_number: g.doc_number, title_tc: g.title_tc,
+  }));
+}
+
 async function runCron(env) {
   await d1EnsureSchema(env);
   const log = { started: new Date().toISOString() };
   try { log.guidelines = await syncGuidelines(env); } catch (e) { log.guidelinesError = String(e).slice(0, 300); }
   try { log.news = await syncNews(env); } catch (e) { log.newsError = String(e).slice(0, 300); }
-  try { log.digest = await sendDigest(env, log.guidelines || { added: 0, newTitles: [] }, log.news || { added: 0, newTitles: [] }); } catch (e) { log.digestError = String(e).slice(0, 300); }
+  try { log.missingText = await missingTextGuidelines(env); } catch (e) { log.missingTextError = String(e).slice(0, 300); }
+  try { log.digest = await sendDigest(env, log.guidelines || { added: 0, newTitles: [] }, log.news || { added: 0, newTitles: [] }, log.missingText || []); } catch (e) { log.digestError = String(e).slice(0, 300); }
   await env.DB.prepare(
     "INSERT INTO sync_state(key,value) VALUES('last_sync_at',?1) ON CONFLICT(key) DO UPDATE SET value=?1"
   ).bind(new Date().toISOString()).run();
@@ -319,7 +336,8 @@ export default {
                   (SELECT COUNT(*) FROM chunks) AS pages,
                   (SELECT COUNT(*) FROM chunks WHERE is_ocr=2) AS ocr_pages,
                   (SELECT COUNT(*) FROM chunks WHERE is_machine_translated=1) AS mt_pages,
-                  (SELECT COUNT(*) FROM news) AS news`
+                  (SELECT COUNT(*) FROM news) AS news,
+                  (SELECT COUNT(*) FROM guidelines g WHERE (SELECT COUNT(*) FROM chunks c WHERE c.guideline_id=g.id)=0) AS missing_text`
         ).first();
         return json({ ok: true, data: r });
       }

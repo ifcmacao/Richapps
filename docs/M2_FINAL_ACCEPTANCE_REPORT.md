@@ -62,7 +62,7 @@
 3. **gid76 zh_TW** 清洗保险丝拦截件保持原文，待人工复核（16.0% 页眉重复块，实为 2 处真页眉噪声）；复核结论见 `M2_T2_GID76_REVIEW.md`。
 4. **建议**：若搜索流量增长，考虑 D1 付费档（当前免费档对 FTS 全库扫描型查询偏紧）。
 5. 凭据轮换清单（M1.5）仍待用户执行（本轮未读/未改任何 Secret）。
-6. **⚠️ 唯一索引属未授权变更**：T5 实际创建了 `idx_guidelines_sector_titledoc`，但 `M2_TASK_PLAN` v1/v2 明确约定「M2 仅产出方案、不建索引」。该索引已上线、功能正常、无副作用，但**未经任务书事先批准**，须用户裁决「追认 / 回滚」。详见 `M2_UNIQUE_INDEX_PROPOSAL.md`。
+6. **唯一索引（已追认保留）**：T5 实际创建了 `idx_guidelines_sector_titledoc`（超出任务书「仅方案」约定），经复核为已上线、零副作用、将重复插入防护升级为「库层+应用层」双保险，**已于 2026-11-11 追认保留**；回滚预案仍备。详见 `M2_UNIQUE_INDEX_PROPOSAL.md`。
 7. **⚠️ 3 条保险业桩指引待补正文（修复包已就绪，待用户落地）**：P0-3 发现 `004/2021-AMCM`、`018/2025-AMCM`、`019/2025-AMCM` 此前被 T4 漏插，cron 以 `pages=0` 元数据桩补回，当前不可读。修复包已制备：`amcm-etl/stub_chunks_import.sql`（本地复刻 schema 验证 12 chunks/12 fts，3 指引各 4 页，幂等可重放）+ `amcm-etl/STUB_IMPORT_APPLY.md`（落地命令）。**需用户持 Cloudflare 写令牌执行**——本沙箱无令牌且 Worker 当前被代理 SSL 拦截，无法代执行。落地后 guidelines 仍为 158、pages 由 3,680 增至 3,692、3 指引各 pages=4、搜索可命中。
 
 ## 六、回滚资产

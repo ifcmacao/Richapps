@@ -26,7 +26,7 @@ Android：com.richapps.amcm（WebView 壳）+ com.richapps.afcm；GitHub Release
 
 ## 三、数据模型要点
 
-- guidelines：M2 完成时 **155 条**；2026-11-06 P0-3 cron 后 **158 条**（新增 3 保险业元数据桩 `pages=0`，待补正文）。doc_number 唯一索引（sector+title_tc+doc_number，部分索引，**⚠️ 未授权变更，待裁决**）；效力链 status/superseded_by，自我取代=0；
+- guidelines：M2 完成时 **155 条**；2026-11-06 P0-3 cron 后 **158 条**（新增 3 保险业元数据桩 `pages=0`，待补正文）。doc_number 唯一索引（sector+title_tc+doc_number，部分索引，**已追认保留**）；效力链 status/superseded_by，自我取代=0；
 - chunks 3,680 页：is_ocr（扫描页）、is_machine_translated（机翻，永不冒充原文）、needs_review（低置信）；
 - chunks_fts：FTS5 unicode61 + **CJK 逐字拆分**（新增数据必须同样拆分后再插入 FTS）；
 - email_subscribers：Double Opt-in（confirm_token / unsub_token）。
@@ -52,14 +52,15 @@ npx wrangler d1 execute amcm-db --remote --command "SELECT ..."   # 加 --file=x
 
 1. **D1 免费档读配额**：全库 FTS 查询偏重，审计/大批量验证当日易触顶（UTC 午夜重置）。如用户量增长建议付费档或为 FTS 查询加 LIMIT 策略（已做 500 行上限）。
 2. **Cron 匹配语义**：官方行带文号必须精确匹配；无文号行才允许标题回落。唯一索引是最后防线，但 Worker 日志的 added>0 应人工核对是否真新增。
-3. **待人工事项**：凭据轮换（M1.5 清单，优先 D1/Workers Token）；阅读器交互人工点验；gid76 清洗复核（见 `M2_T2_GID76_REVIEW.md`）；preM2 备份异地副本（见 P2-10）；**应用 `amcm-etl/stub_chunks_import.sql` 落地 3 条指引正文（需 Cloudflare 写令牌，见 `amcm-etl/STUB_IMPORT_APPLY.md`）**。
-4. **⚠️ 唯一索引未授权变更**：`idx_guidelines_sector_titledoc` 由 T5 实际创建，但 M2 任务书约定「仅产出方案、不建索引」。已上线且无害，须用户裁决追认或 `DROP INDEX` 回滚（见 `M2_UNIQUE_INDEX_PROPOSAL.md`）。
-5. **⚠️ 3 条保险业桩指引**：`004/2021-AMCM`、`018/2025-AMCM`、`019/2025-AMCM` 经 P0-3 发现此前被 T4 漏插，cron 以 `pages=0` 补回，当前不可读；需 T1 式补正文（见 P0-3 后续任务）。
-4. **keystore**：密钥 android（弱），上架商店前必须重建强密钥。
+3. **待人工事项**：凭据轮换（M1.5 清单，优先 D1/Workers Token）；阅读器交互人工点验；gid76 清洗复核（见 `M2_T2_GID76_REVIEW.md`）；preM2 备份异地副本（见 P2-10）；**应用 `amcm-etl/stub_chunks_import.sql` 落地 3 条指引正文（需 Cloudflare 写令牌，见 `amcm-etl/STUB_IMPORT_APPLY.md`）**；**部署 Worker 加固版（零正文检测 + `/api/stats` 的 `missing_text`）：`cd richapps/worker/amcm-api && wrangler deploy`（需 Cloudflare 写令牌）**。
+4. **唯一索引（已追认保留）**：`idx_guidelines_sector_titledoc` 由 T5 实际创建（超出任务书「仅方案」约定），经复核零副作用、将重复插入防护升级为「库层+应用层」双保险，已于 2026-11-11 追认保留；回滚预案见 `M2_UNIQUE_INDEX_PROPOSAL.md`。
+5. **3 条保险业桩指引待补正文（修复包已制备 + Worker 已加固告警）**：`004/2021-AMCM`、`018/2025-AMCM`、`019/2025-AMCM` 被 T4 漏插、cron 以 `pages=0` 补回，当前不可读。**修复包** `amcm-etl/stub_chunks_import.sql`（已用本地复刻 schema 验证 12 chunks/12 fts，需 Cloudflare 写令牌，见 `amcm-etl/STUB_IMPORT_APPLY.md`）。**已加固**：Worker cron 现检测「零正文指引」并写入 `/api/stats` 的 `missing_text` 字段 + 摘要邮件告警，杜绝此类缺口被静默遗漏。
+6. **keystore**：密钥 android（弱），上架商店前必须重建强密钥。
 
 ## 六、里程碑历史
 
 - M0（审计）：发现 2 项 P0（v3.1 未上线、cron 数据污染）
 - M1：cron 匹配键修复、8 行效力链修复、v3.1 正式上线
 - M1.5/M1.6：只读核对、preM2 备份、Worker 纳入 Git
-- M2：正文补齐（无文本 7→0）、噪声清洗（856 chunk，确定性重放）、搜索去重+分页、17 条重复治理（2 银行业补回、3 保险业漏插待补正文）、唯一索引（⚠️ 未授权变更）、页码跳转
+- M2：正文补齐（无文本 7→0）、噪声清洗（856 chunk，确定性重放）、搜索去重+分页、17 条重复治理（2 银行业补回、3 保险业漏插待补正文）、唯一索引、页码跳转
+- M2 收尾（2026-11-11）：P0 配额重置后补测全过；P1/P2 补件入库；**R-3 裁决：唯一索引追认保留**；**根因加固**：Worker cron 新增「零正文指引检测」→ `/api/stats.missing_text` + 摘要邮件告警（防 stubs 静默复发）；3 桩指引修复包 `stub_chunks_import.sql` 已制备待落地

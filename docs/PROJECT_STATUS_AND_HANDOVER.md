@@ -56,6 +56,7 @@ npx wrangler d1 execute amcm-db --remote --command "SELECT ..."   # 加 --file=x
 4. **唯一索引（已追认保留）**：`idx_guidelines_sector_titledoc` 由 T5 实际创建（超出任务书「仅方案」约定），经复核零副作用、将重复插入防护升级为「库层+应用层」双保险，已于 2026-11-11 追认保留；回滚预案见 `M2_UNIQUE_INDEX_PROPOSAL.md`。
 5. **3 条保险业桩指引待补正文（修复包已制备 + Worker 已加固告警）**：`004/2021-AMCM`、`018/2025-AMCM`、`019/2025-AMCM` 被 T4 漏插、cron 以 `pages=0` 补回，当前不可读。**修复包** `amcm-etl/stub_chunks_import.sql`（已用本地复刻 schema 验证 12 chunks/12 fts，需 Cloudflare 写令牌，见 `amcm-etl/STUB_IMPORT_APPLY.md`）。**已加固**：Worker cron 现检测「零正文指引」并写入 `/api/stats` 的 `missing_text` 字段 + 摘要邮件告警，杜绝此类缺口被静默遗漏。
 6. **keystore**：密钥 android（弱），上架商店前必须重建强密钥。
+7. **本地验证路径**：因沙箱代理拦截 HTTPS 且无 Cloudflare 令牌，前端/阅读器无法在云端点验。改用 `amcm-etl/amcm_dev_server.py`（纯 stdlib，后端接本地 `amcm.db`、内存建 FTS5，托管时把硬编码 `API` 改写为相对路径）可在本机 `http://localhost:8899/` 离线验证阅读器页码跳转、返回滚动恢复与搜索；CJK 搜索已验证与线上一致（風險=643、liquidity=67 精确吻合；流動資金/持續專業培訓因生产 chunks 经额外清洗略低，属可接受偏差）。
 
 ## 六、里程碑历史
 
@@ -64,3 +65,4 @@ npx wrangler d1 execute amcm-db --remote --command "SELECT ..."   # 加 --file=x
 - M1.5/M1.6：只读核对、preM2 备份、Worker 纳入 Git
 - M2：正文补齐（无文本 7→0）、噪声清洗（856 chunk，确定性重放）、搜索去重+分页、17 条重复治理（2 银行业补回、3 保险业漏插待补正文）、唯一索引、页码跳转
 - M2 收尾（2026-11-11）：P0 配额重置后补测全过；P1/P2 补件入库；**R-3 裁决：唯一索引追认保留**；**根因加固**：Worker cron 新增「零正文指引检测」→ `/api/stats.missing_text` + 摘要邮件告警（防 stubs 静默复发）；3 桩指引修复包 `stub_chunks_import.sql` 已制备待落地
+- M2 收尾续（2026-11-11）：新增**本地开发服务器** `amcm-etl/amcm_dev_server.py`（Python stdlib + FTS5 unicode61，后端接本地 `amcm.db`，离线即可跑通前端与全套 API 契约，解决沙箱代理拦截、无 Cloudflare 令牌时的验证缺口）；修复阅读器 `locateHighlight` 因带 `/g` 正则跨字串残留 `lastIndex` 导致的**偶发漏匹配**（高亮定位跳页可能失效）

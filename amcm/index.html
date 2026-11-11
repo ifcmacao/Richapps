@@ -695,12 +695,13 @@ function renderPage(){
 async function locateHighlight(term, page){
   const raw=term.replace(/["'*()]/g," ");
   const re=new RegExp("("+raw.split(/\s+/).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi");
+  const t=s=>(re.lastIndex=0,re.test(s)); // 带 /g 的正则 .test 会保留 lastIndex，须每次重置，否則跨字串誤判漏匹配
   let target=null;
   const pages=pagesOf();
-  if(page){ target=pages.find(x=>x.page_number===page&&re.test(x.content))||pages.find(x=>x.page_number===page); }
-  if(!target){ for(const pg of pages){ if(re.test(pg.content)){target=pg;break} } }
+  if(page){ target=pages.find(x=>x.page_number===page&&t(x.content))||pages.find(x=>x.page_number===page); }
+  if(!target){ for(const pg of pages){ if(t(pg.content)){target=pg;break} } }
   if(!target){ for(const l of [...new Set(curDetail.chunks.map(c=>c.locale))]){
-      const alt=curDetail.chunks.filter(c=>c.locale===l).find(x=>re.test(x.content));
+      const alt=curDetail.chunks.filter(c=>c.locale===l).find(x=>t(x.content));
       if(alt){ pickLocale(alt.locale); target=curDetail.chunks.filter(c=>c.locale===l).find(x=>re.test(x.content)); break } } }
   if(!target)return;
   // 定位到對應頁

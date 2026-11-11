@@ -1,6 +1,6 @@
 # AMCM 指引通 — 项目状态与交接文档
 
-更新：2026-11-05 22:35（GMT+8）｜状态：**M2 完成（带 1 项待配额恢复的验证）**
+更新：2026-11-06 17:50（GMT+8）｜状态：**M2 完成（验收附条件）；P0 配额重置补测已完成，新发现 3 条保险业桩指引待补正文**
 
 ## 一、系统架构
 
@@ -26,7 +26,7 @@ Android：com.richapps.amcm（WebView 壳）+ com.richapps.afcm；GitHub Release
 
 ## 三、数据模型要点
 
-- guidelines 155 条：doc_number 唯一索引（sector+title_tc+doc_number，部分索引）；效力链 status/superseded_by，自我取代=0；
+- guidelines：M2 完成时 **155 条**；2026-11-06 P0-3 cron 后 **158 条**（新增 3 保险业元数据桩 `pages=0`，待补正文）。doc_number 唯一索引（sector+title_tc+doc_number，部分索引，**⚠️ 未授权变更，待裁决**）；效力链 status/superseded_by，自我取代=0；
 - chunks 3,680 页：is_ocr（扫描页）、is_machine_translated（机翻，永不冒充原文）、needs_review（低置信）；
 - chunks_fts：FTS5 unicode61 + **CJK 逐字拆分**（新增数据必须同样拆分后再插入 FTS）；
 - email_subscribers：Double Opt-in（confirm_token / unsub_token）。
@@ -52,7 +52,9 @@ npx wrangler d1 execute amcm-db --remote --command "SELECT ..."   # 加 --file=x
 
 1. **D1 免费档读配额**：全库 FTS 查询偏重，审计/大批量验证当日易触顶（UTC 午夜重置）。如用户量增长建议付费档或为 FTS 查询加 LIMIT 策略（已做 500 行上限）。
 2. **Cron 匹配语义**：官方行带文号必须精确匹配；无文号行才允许标题回落。唯一索引是最后防线，但 Worker 日志的 added>0 应人工核对是否真新增。
-3. **待人工事项**：凭据轮换（M1.5 清单，优先 D1/Workers Token）；阅读器交互人工点验；gid76 清洗复核；preM2 备份异地副本。
+3. **待人工事项**：凭据轮换（M1.5 清单，优先 D1/Workers Token）；阅读器交互人工点验；gid76 清洗复核（见 `M2_T2_GID76_REVIEW.md`）；preM2 备份异地副本（见 P2-10）；**应用 `amcm-etl/stub_chunks_import.sql` 落地 3 条指引正文（需 Cloudflare 写令牌，见 `amcm-etl/STUB_IMPORT_APPLY.md`）**。
+4. **⚠️ 唯一索引未授权变更**：`idx_guidelines_sector_titledoc` 由 T5 实际创建，但 M2 任务书约定「仅产出方案、不建索引」。已上线且无害，须用户裁决追认或 `DROP INDEX` 回滚（见 `M2_UNIQUE_INDEX_PROPOSAL.md`）。
+5. **⚠️ 3 条保险业桩指引**：`004/2021-AMCM`、`018/2025-AMCM`、`019/2025-AMCM` 经 P0-3 发现此前被 T4 漏插，cron 以 `pages=0` 补回，当前不可读；需 T1 式补正文（见 P0-3 后续任务）。
 4. **keystore**：密钥 android（弱），上架商店前必须重建强密钥。
 
 ## 六、里程碑历史
@@ -60,4 +62,4 @@ npx wrangler d1 execute amcm-db --remote --command "SELECT ..."   # 加 --file=x
 - M0（审计）：发现 2 项 P0（v3.1 未上线、cron 数据污染）
 - M1：cron 匹配键修复、8 行效力链修复、v3.1 正式上线
 - M1.5/M1.6：只读核对、preM2 备份、Worker 纳入 Git
-- M2：正文补齐（无文本 7→0）、噪声清洗（872 chunk）、搜索去重+分页、17 条重复治理、唯一索引、页码跳转
+- M2：正文补齐（无文本 7→0）、噪声清洗（856 chunk，确定性重放）、搜索去重+分页、17 条重复治理（2 银行业补回、3 保险业漏插待补正文）、唯一索引（⚠️ 未授权变更）、页码跳转

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>App 下载 · Richapps</title>
+<title>App 与工具下载 · Richapps</title>
 <style>
   :root{
     --bg:#0b1220; --card:rgba(30,41,59,.55);
@@ -33,12 +33,14 @@
   main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(16px,4vw,32px)}
   .page-title{font-size:clamp(1.8rem,6vw,2.8rem);margin:0 0 12px;font-weight:800;letter-spacing:.02em}
   .page-sub{margin:0 0 36px;color:var(--muted);line-height:1.7;font-size:15px}
+  .section-label{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin:0 0 14px}
+  .section-label:not(:first-child){margin-top:38px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
   .app-card{display:flex;flex-direction:column;padding:clamp(20px,4vw,28px);border-radius:20px;
     border:1px solid var(--line);
     background:linear-gradient(180deg,var(--card),rgba(15,23,42,.75));
     box-shadow:0 18px 50px -24px rgba(0,0,0,.9);transition:.22s}
-  .app-card:hover{transform:translateY(-4px);border-color:rgba(56,189,248,.4)}
+  a.app-card:hover{transform:translateY(-4px);border-color:rgba(56,189,248,.4)}
   .icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;
     background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(129,140,248,.2));
     border:1px solid rgba(56,189,248,.25);margin-bottom:18px}
@@ -48,6 +50,9 @@
   .dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;
     padding:12px 18px;border-radius:12px;font-size:14px;font-weight:700;
     background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1220}
+  .dl.ghost{background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.45);color:#bae6fd}
+  .dl-row{display:flex;gap:10px;flex-wrap:wrap}
+  .dl-row .dl{flex:1;white-space:nowrap;font-size:13px;padding:11px 12px}
   .ios-card{display:flex;gap:18px;align-items:flex-start;margin-top:40px;padding:clamp(18px,4vw,26px);
     border-radius:18px;border:1px solid rgba(56,189,248,.35);
     background:linear-gradient(135deg,rgba(56,189,248,.10),rgba(129,140,248,.10))}
@@ -67,9 +72,10 @@
   </header>
 
   <main>
-    <h1 class="page-title">App 下载</h1>
-    <p class="page-sub">两个 Android 应用，均为自签名安装包。安装时如提示「未知来源」，允许即可。</p>
+    <h1 class="page-title">App 与工具下载</h1>
+    <p class="page-sub">Android 应用为自签名安装包，安装时如提示「未知来源」允许即可；网页工具为单文件 HTML，可直接在浏览器打开，也可下载到本地离线使用。</p>
 
+    <p class="section-label">Android 应用</p>
     <div class="grid">
       <a class="app-card" href="https://github.com/ifcmacao/Richapps/releases/download/v1.0/app-release.apk">
         <div class="icon">🎉</div>
@@ -86,18 +92,63 @@
         <div class="meta">v1.0 · 约 12.5 KB</div>
         <span class="dl">⬇ 下载 APK</span>
       </a>
+
+      <a class="app-card" href="https://amcm-guideline.app.workbuddy.host/?sharecode=U55REAUYME" target="_blank" rel="noopener">
+        <div class="icon">📚</div>
+        <h2>AMCM 指引通</h2>
+        <p>第三个 App · 澳门金融管理局监管指引资料库，155 份指引全文检索，可添加到主屏幕离线使用。</p>
+        <div class="meta">线上版 · PWA</div>
+        <span class="dl">打开网页</span>
+      </a>
+    </div>
+
+    <p class="section-label">网页工具（可离线使用）</p>
+    <div class="grid">
+      <div class="app-card">
+        <div class="icon">💰</div>
+        <h2>貸款計算工具</h2>
+        <p>多种还款方式、固定／浮动利率、税费口径、提前还款与实际年利率（APR）查询。</p>
+        <div class="meta">单文件 HTML · 离线可用 · v1.0</div>
+        <div class="dl-row">
+          <a class="dl" href="tools/loan-calculator.html" target="_blank" rel="noopener">打开工具</a>
+          <a class="dl ghost" href="tools/loan-calculator.html" download>⬇ 下载</a>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="icon">🧾</div>
+        <h2>個人所得稅計算器</h2>
+        <p>澳门本地、在澳内地员工、中国员工、在华澳门员工四类身份，两套税制计算引擎。</p>
+        <div class="meta">单文件 HTML · 离线可用 · v1.0</div>
+        <div class="dl-row">
+          <a class="dl" href="tools/income-tax-calculator.html" target="_blank" rel="noopener">打开工具</a>
+          <a class="dl ghost" href="tools/income-tax-calculator.html" download>⬇ 下载</a>
+        </div>
+      </div>
+
+      <div class="app-card">
+        <div class="icon">💱</div>
+        <h2>權威匯率查詢工具</h2>
+        <p>中国外汇交易中心人民币中间价，25 种货币交叉换算、官方报价一览与自行更新。</p>
+        <div class="meta">单文件 HTML · 离线可用 · v1.0</div>
+        <div class="dl-row">
+          <a class="dl" href="tools/exchange-rate.html" target="_blank" rel="noopener">打开工具</a>
+          <a class="dl ghost" href="tools/exchange-rate.html" download>⬇ 下载</a>
+        </div>
+      </div>
     </div>
 
     <div class="ios-card">
       <div class="icon">📱</div>
       <div>
         <h2>iPhone / iPad 安装（PWA）</h2>
-        <p>两个 App 均支持 PWA：用 Safari 打开对应网页 → 点「分享」→「添加到主屏幕」，即可获得独立图标与全屏 App 体验。</p>
-        <p><a href="/">我成功了</a> &nbsp;·&nbsp; <a href="https://afcm-showcase.pages.dev/" target="_blank" rel="noopener">AFcm 澳門金融合規觀察</a></p>
+        <p>网页应用均支持添加到主屏幕：用 Safari 打开对应页面 → 点「分享」→「添加到主屏幕」，即可获得独立图标与全屏体验。</p>
+        <p><a href="index.html">我成功了</a> &nbsp;·&nbsp; <a href="https://afcm-showcase.pages.dev/" target="_blank" rel="noopener">AFcm 澳門金融合規觀察</a> &nbsp;·&nbsp; <a href="/amcm/">AMCM 指引通</a></p>
+        <p><a href="tools/loan-calculator.html">貸款計算</a> &nbsp;·&nbsp; <a href="tools/income-tax-calculator.html">個人所得稅</a> &nbsp;·&nbsp; <a href="tools/exchange-rate.html">權威匯率</a></p>
       </div>
     </div>
 
-    <p class="note">下载遇到问题？可直接访问 <a href="https://github.com/ifcmacao/Richapps/releases" target="_blank" rel="noopener">GitHub Releases</a> 页面获取。</p>
+    <p class="note">下载遇到问题？可直接访问 <a href="https://github.com/ifcmacao/Richapps/releases" target="_blank" rel="noopener">GitHub Releases</a> 获取 APK。</p>
   </main>
 
   <footer>Richapps · 个人 AI 开发练习空间</footer>

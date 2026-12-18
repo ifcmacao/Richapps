@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0b1220" />
+<title>個人所得稅計算器 · Richapps</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:rgba(30,41,59,.55); --line:rgba(148,163,184,.18);
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#818cf8;
+    --ok:#4ade80; --warn:#fbbf24; --danger:#f87171; --field:rgba(15,23,42,.75);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{min-height:100vh;display:flex;flex-direction:column;
+    background:radial-gradient(900px 500px at 50% -10%,rgba(56,189,248,.16),transparent 60%),
+      radial-gradient(700px 420px at 90% 10%,rgba(129,140,248,.12),transparent 60%),var(--bg);}
+  a{color:inherit;text-decoration:none}
+  .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,48px);backdrop-filter:blur(12px);
+    background:rgba(11,18,32,.72);border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+  .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 0 18px rgba(56,189,248,.45)}
+  .btn{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid rgba(56,189,248,.45);
+    background:rgba(56,189,248,.12);color:#bae6fd;cursor:pointer;transition:.2s}
+  .btn:hover{background:rgba(56,189,248,.22)}
+  main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(14px,4vw,28px) 60px}
+  .head h1{font-size:clamp(1.6rem,5vw,2.2rem);margin:0 0 8px;font-weight:800}
+  .head p{margin:0;color:var(--muted);line-height:1.7;font-size:14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px}
+  .tab{padding:10px 15px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:rgba(148,163,184,.06);color:var(--muted);transition:.2s}
+  .tab.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(129,140,248,.22));
+    border-color:rgba(56,189,248,.45);color:var(--text)}
+  .panel{display:none}.panel.active{display:block}
+  .card{border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);margin-bottom:18px;
+    background:linear-gradient(180deg,var(--card),rgba(15,23,42,.75));box-shadow:0 18px 50px -24px rgba(0,0,0,.9)}
+  .card h2{margin:0 0 4px;font-size:1.12rem}
+  .card .sub{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--field);color:var(--text);font-size:14px;outline:none}
+  input:focus,select:focus{border-color:rgba(56,189,248,.6)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .primary{padding:12px 22px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1220}
+  .ghost{padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(148,163,184,.08);color:var(--text)}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+  .stat{border:1px solid var(--line);border-radius:14px;padding:16px;background:rgba(15,23,42,.6)}
+  .stat .k{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .stat .v{font-size:clamp(1.05rem,3vw,1.4rem);font-weight:800}
+  .stat.hl .v{color:var(--accent)}.stat.ok .v{color:var(--ok)}.stat.warn .v{color:var(--warn)}
+  .tablewrap{overflow:auto;margin-top:18px;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#111a2b}
+  th{color:var(--muted);font-weight:600;background:rgba(148,163,184,.06)}
+  tfoot td{font-weight:700;border-bottom:0}
+  details{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:rgba(15,23,42,.5)}
+  summary{cursor:pointer;font-weight:600;font-size:14px;color:#bae6fd}
+  .note{font-size:12px;color:#64748b;line-height:1.85;margin-top:12px}
+  .note a{color:var(--accent);text-decoration:underline}
+  .callout{border-left:3px solid var(--warn);background:rgba(251,191,36,.08);padding:12px 16px;border-radius:0 12px 12px 0;
+    font-size:13px;line-height:1.8;color:#fde68a;margin-top:16px}
+  footer{text-align:center;color:#64748b;font-size:12px;padding:24px 16px 34px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="logo"></span>Richapps · 稅務工具</a>
+  <a class="btn" href="../downloads.html">📥 下載頁</a>
+</header>
+
+<main>
+  <div class="head">
+    <h1>個人所得稅計算器</h1>
+    <p>涵蓋澳門職業稅與中國內地個人所得稅兩套口徑，按四類身份分别計算。支援累進稅級明細、專項扣除、年終獎單獨計稅。所有計算在本機完成，不上传任何資料。</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="mo-local">澳門本地員工</button>
+    <button class="tab" data-tab="mo-mainland">在澳工作的內地員工</button>
+    <button class="tab" data-tab="cn-worker">中國員工</button>
+    <button class="tab" data-tab="cn-macau">在中國工作的澳門員工</button>
+  </div>
+
+  <!-- 澳门本地员工 -->
+  <section class="panel active" id="mo-local">
+    <div class="card">
+      <h2>澳門職業稅 · 2026 年度</h2>
+      <p class="sub">計演算法：年度收益 − 非課稅收益 − 固定扣除(A−B)×25% → 按 7 級累進稅率 → 稅款扣減 30%。免稅額 144,000；65 歲以上或永久傷殘 ≥60% 為 198,000。</p>
+      <div class="grid">
+        <div><label>幣種</label><select id="ml_cur"><option>MOP 澳門元</option></select></div>
+        <div><label>年度總收益（含所有薪酬）</label><input id="ml_income" type="number" value="360000" min="0"></div>
+        <div><label>非課稅收益（依法豁免部分）</label><input id="ml_nontax" type="number" value="0" min="0"></div>
+        <div><label>身份類別</label><select id="ml_cat"><option value="normal">一般（免稅額 144,000）</option><option value="senior">65 歲以上／傷殘 ≥60%（198,000）</option></select></div>
+        <div><label>人才引進／科創雙倍豁免</label><select id="ml_double"><option value="0">不適用</option><option value="1">適用（豁免額翻倍）</option></select></div>
+        <div><label>已扣就源稅款（可選）</label><input id="ml_paid" type="number" value="0" min="0"></div>
+      </div>
+      <div class="row"><button class="primary" data-calc="macau" data-p="ml">計算</button></div>
+    </div>
+    <div class="card">
+      <h2>計算結果</h2>
+      <p class="sub" data-sum="ml">—</p>
+      <div class="results" data-stats="ml"></div>
+      <div class="tablewrap" data-wrap="ml" style="display:none"><table data-table="ml"></table></div>
+      <details><summary>稅率級距明細</summary><div data-bracket="ml" class="note"></div></details>
+      <p class="note">依據：第 13/2025 號法律《2026 年財政年度預算案》第十八條、財政局《稅務優惠》及《職業稅規章》第七條。結果僅供參考，最终以財政局評定為準。</p>
+    </div>
+  </section>
+
+  <!-- 在澳工作的内地员工 -->
+  <section class="panel" id="mo-mainland">
+    <div class="card">
+      <h2>在澳門工作的中國內地員工</h2>
+      <p class="sub">就澳門來源的勞動收益按澳門職業稅繳稅（税率與本地員工相同，非居民亦僅就澳門來源收益課稅）。另需留意內地稅務居民就全球所得申報及境外稅收抵免。</p>
+      <div class="grid">
+        <div><label>年度澳門來源收益</label><input id="mm_income" type="number" value="480000" min="0"></div>
+        <div><label>非課稅收益</label><input id="mm_nontax" type="number" value="0" min="0"></div>
+        <div><label>在澳停留天數／年</label><input id="mm_days" type="number" value="300" min="0" max="365"></div>
+        <div><label>內地稅務居民身份</label><select id="mm_resident"><option value="0">否（非內地稅務居民）</option><option value="1">是（需評估全球所得）</option></select></div>
+      </div>
+      <div class="row"><button class="primary" data-calc="macau" data-p="mm">計算澳門職業稅</button></div>
+    </div>
+    <div class="card">
+      <h2>計算結果</h2>
+      <p class="sub" data-sum="mm">—</p>
+      <div class="results" data-stats="mm"></div>
+      <div class="tablewrap" data-wrap="mm" style="display:none"><table data-table="mm"></table></div>
+      <details><summary>稅率級距明細</summary><div data-bracket="mm" class="note"></div></details>
+      <div class="callout" id="mm_tip"></div>
+      <p class="note">澳門與內地已簽《對所得消除雙重徵稅和防止逃避稅的安排》。境外已繳稅款可按安排及內地規定申請抵免，建議以專業意見核實。</p>
+    </div>
+  </section>
+
+  <!-- 中国员工 -->
+  <section class="panel" id="cn-worker">
+    <div class="card">
+      <h2>中國個人所得稅 · 綜合所得</h2>
+      <p class="sub">居民個人按年合計工資薪金、勞務報酬、稿酬、特權使用費，減除 60,000 元、專項扣除、專項附加扣除後，按 7 級累進稅率計稅。</p>
+      <div class="grid">
+        <div><label>幣種</label><select id="cw_cur"><option>CNY 人民幣</option></select></div>
+        <div><label>納稅人類型</label><select id="cw_type"><option value="resident">居民個人（年度匯算）</option><option value="nonresident">非居民個人（按月）</option></select></div>
+        <div><label>每月工資薪金</label><input id="cw_monthly" type="number" value="20000" min="0"></div>
+        <div id="cw_monthsWrap"><label>年度工作月數</label><input id="cw_months" type="number" value="12" min="1" max="12"></div>
+        <div><label>勞務報酬等年度收入（可選）</label><input id="cw_other" type="number" value="0" min="0"></div>
+        <div><label>三險一金（每月）</label><input id="cw_social" type="number" value="2000" min="0"></div>
+        <div><label>年終獎（單獨計稅，可選）</label><input id="cw_bonus" type="number" value="0" min="0"></div>
+      </div>
+      <details><summary>專項附加扣除（每月金額）</summary>
+        <div class="grid" style="margin-top:14px">
+          <div><label>子女教育（每名 2,000）</label><input id="cw_child" type="number" value="0" min="0" step="2000"></div>
+          <div><label>嬰幼兒照護（每名 2,000）</label><input id="cw_infant" type="number" value="0" min="0" step="2000"></div>
+          <div><label>贍養老人（最高 3,000）</label><input id="cw_elder" type="number" value="0" min="0" step="500"></div>
+          <div><label>住房租金／房貸利息</label><input id="cw_house" type="number" value="0" min="0" step="100"></div>
+          <div><label>繼續教育（每月 400）</label><input id="cw_edu" type="number" value="0" min="0" step="400"></div>
+          <div><label>大病醫療（年度，上限 80,000）</label><input id="cw_medical" type="number" value="0" min="0"></div>
+          <div><label>其他扣除（每月）</label><input id="cw_otherDed" type="number" value="0" min="0"></div>
+        </div>
+      </details>
+      <div class="row"><button class="primary" data-calc="china" data-p="cw">計算</button></div>
+    </div>
+    <div class="card">
+      <h2>計算結果</h2>
+      <p class="sub" data-sum="cw">—</p>
+      <div class="results" data-stats="cw"></div>
+      <div class="tablewrap" data-wrap="cw" style="display:none"><table data-table="cw"></table></div>
+      <details><summary>稅率級距明細</summary><div data-bracket="cw" class="note"></div></details>
+      <p class="note">依據《中華人民共和國個人所得稅法》及其实施條例、國務院專項附加扣除規定。年終獎單獨計稅政策按現行有效期適用。結果僅供參考。</p>
+    </div>
+  </section>
+
+  <!-- 在中国工作的澳门员工 -->
+  <section class="panel" id="cn-macau">
+    <div class="card">
+      <h2>在中國工作的澳門員工</h2>
+      <p class="sub">在中國境內工作取得的工資薪金，按中國個人所得稅繳納。稅務居民身份取決於一個納稅年度內在境內居住是否累計滿 183 天：滿 183 天按居民（綜合所得年度計稅），未滿按非居民（按月計稅）。</p>
+      <div class="grid">
+        <div><label>境內居住天數／年</label><input id="cm_days" type="number" value="200" min="0" max="365"></div>
+        <div><label>居民身份（自動判定，可覆蓋）</label><select id="cm_override"><option value="auto">自動按天數判定</option><option value="resident">強制：居民個人</option><option value="nonresident">強制：非居民個人</option></select></div>
+        <div><label>每月工資薪金（CNY）</label><input id="cm_monthly" type="number" value="25000" min="0"></div>
+        <div><label>年度工作月數</label><input id="cm_months" type="number" value="12" min="1" max="12"></div>
+        <div><label>三險一金（每月）</label><input id="cm_social" type="number" value="2500" min="0"></div>
+        <div><label>年終獎（單獨計稅）</label><input id="cm_bonus" type="number" value="0" min="0"></div>
+      </div>
+      <details><summary>專項附加扣除（每月金額）</summary>
+        <div class="grid" style="margin-top:14px">
+          <div><label>子女教育</label><input id="cm_child" type="number" value="0" min="0" step="2000"></div>
+          <div><label>嬰幼兒照護</label><input id="cm_infant" type="number" value="0" min="0" step="2000"></div>
+          <div><label>贍養老人</label><input id="cm_elder" type="number" value="0" min="0" step="500"></div>
+          <div><label>住房租金／房貸利息</label><input id="cm_house" type="number" value="0" min="0" step="100"></div>
+          <div><label>繼續教育</label><input id="cm_edu" type="number" value="0" min="0" step="400"></div>
+          <div><label>大病醫療（年度）</label><input id="cm_medical" type="number" value="0" min="0"></div>
+        </div>
+      </details>
+      <div class="row"><button class="primary" data-calc="china-macau" data-p="cm">計算</button></div>
+    </div>
+    <div class="card">
+      <h2>計算結果</h2>
+      <p class="sub" data-sum="cm">—</p>
+      <div class="results" data-stats="cm"></div>
+      <div class="tablewrap" data-wrap="cm" style="display:none"><table data-table="cm"></table></div>
+      <details><summary>稅率級距明細</summary><div data-bracket="cm" class="note"></div></details>
+      <div class="callout" id="cm_tip"></div>
+      <p class="note">依據《個人所得稅法》第一條、第六條及《內地和香港／澳門特別行政區稅收安排》相關規定。澳門居民在澳門已納稅款如符合條件可抵免，具體以稅務機關認定為準。</p>
+    </div>
+  </section>
+</main>
+
+<footer>Richapps · 稅務工具系列 · 資料一律本機處理</footer>
+
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const num=(n,d)=>{ if(!isFinite(n)) return '—'; return Number(n).toLocaleString('zh-Hant',{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d}); };
+  const money=(n,c)=>{ if(!isFinite(n)) return '—'; try{return new Intl.NumberFormat('zh-Hant',{style:'currency',currency:c||'CNY',maximumFractionDigits:2}).format(n);}catch(e){return num(n)+' '+(c||'');} };
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); $(t.dataset.tab).classList.add('active');
+  }));
+
+  // 澳門職業稅：先扣 25%，再按免稅額起算的 7 級累進，最後扣 30%
+  // 級距（一般）：0-144000:0, 144000-164000:7%, 164000-184000:8%, 184000-224000:9%,
+  // 224000-304000:10%, 304000-424000:11%, >424000:12%
+  function macauTax(taxable, exempt){
+    // 免稅額提高時，後續級距起點同步平移 (exempt-144000)
+    const shift=exempt-144000;
+    const brackets=[
+      {from:exempt,to:exempt+20000,rate:0.07},
+      {from:exempt+20000,to:exempt+40000,rate:0.08},
+      {from:exempt+40000,to:exempt+80000,rate:0.09},
+      {from:exempt+80000,to:exempt+160000,rate:0.10},
+      {from:exempt+160000,to:exempt+280000,rate:0.11},
+      {from:exempt+280000,to:Infinity,rate:0.12}
+    ];
+    let tax=0; const detail=[];
+    detail.push({label:'0 – '+num(exempt,0),base:Math.min(taxable,exempt),rate:0,amount:0});
+    brackets.forEach(b=>{
+      if(taxable>b.from){ const base=Math.min(taxable,b.to)-b.from; const amt=base*b.rate; tax+=amt;
+        detail.push({label:num(b.from,0)+' – '+(isFinite(b.to)?num(b.to,0):'以上'),base,rate:b.rate,amount:amt}); }
+    });
+    return {statutory:tax,detail,shift};
+  }
+
+  function calcMacau(p){
+    const income=parseFloat($(p+'_income').value)||0;
+    const nontax=parseFloat($(p+'_nontax').value)||0;
+    const cat=$(p+'_cat')?$(p+'_cat').value:'normal';
+    const dbl=$(p+'_double')?$(p+'_double').value:'0';
+    const paid=parseFloat($(p+'_paid')?$(p+'_paid').value:0)||0;
+    let exempt=cat==='senior'?198000:144000;
+    if(dbl==='1') exempt*=2;
+    const deduction=(income-nontax)*0.25;
+    const taxable=Math.max(0,income-nontax-deduction);
+    const r=macauTax(taxable,exempt);
+    const relief=r.statutory*0.30;
+    const payable=Math.max(0,r.statutory-relief-paid);
+    const cur='MOP';
+    $('[data-sum="'+p+'"]').textContent=`年度收益 ${money(income,cur)} · 免稅額 ${money(exempt,cur)} · 應課稅收益 ${money(taxable,cur)}`;
+    renderStats(p,[
+      {k:'固定扣除 (25%)',v:money(deduction,cur)},
+      {k:'應課稅收益',v:money(taxable,cur),cls:'hl'},
+      {k:'按税率計算稅額',v:money(r.statutory,cur)},
+      {k:'稅款寬減 (30%)',v:'−'+money(relief,cur),cls:'ok'},
+      {k:'應繳稅款',v:money(payable,cur),cls:'hl'}
+    ]);
+    renderBracket(p,r.detail,cur);
+    // 提示
+    if(p==='mm'){
+      const days=parseFloat($('mm_days').value)||0;
+      const resident=$('mm_resident').value==='1';
+      const macauResident=days>=183;
+      let tip='澳門職業稅：非稅務居民僅就澳門來源收益課稅，稅率與居民相同。';
+      if(macauResident) tip+=' 您在澳門逗留 '+days+' 天（≥183 天），通常構成澳門稅務居民。';
+      else tip+=' 您在澳門逗留 '+days+' 天（<183 天），一般視為非居民。';
+      if(resident) tip+=' 您同時為內地稅務居民，需就全球所得在內地申報；已在澳門繳納的稅款可按《內地與澳門稅收安排》申請抵免。';
+      $('mm_tip').textContent=tip;
+    }
+  }
+
+  // 中國個稅：居民年度 7 級 / 非居民月度 7 級
+  const AnnualBrackets=[
+    {from:0,to:36000,rate:0.03,quick:0},
+    {from:36000,to:144000,rate:0.10,quick:2520},
+    {from:144000,to:300000,rate:0.20,quick:16920},
+    {from:300000,to:420000,rate:0.25,quick:31920},
+    {from:420000,to:660000,rate:0.30,quick:52920},
+    {from:660000,to:960000,rate:0.35,quick:85920},
+    {from:960000,to:Infinity,rate:0.45,quick:181920}
+  ];
+  const MonthlyBrackets=[
+    {from:0,to:3000,rate:0.03,quick:0},
+    {from:3000,to:12000,rate:0.10,quick:210},
+    {from:12000,to:25000,rate:0.20,quick:1410},
+    {from:25000,to:35000,rate:0.25,quick:2660},
+    {from:35000,to:55000,rate:0.30,quick:4410},
+    {from:55000,to:80000,rate:0.35,quick:7160},
+    {from:80000,to:Infinity,rate:0.45,quick:15160}
+  ];
+  function progressive(taxable,brackets){
+    let tax=0; const detail=[];
+    for(const b of brackets){
+      if(taxable<=b.from) break;
+      const base=Math.min(taxable,b.to)-b.from;
+      if(base<=0) continue;
+      const amt=base*b.rate; tax+=amt;
+      detail.push({label:num(b.from,0)+' – '+(isFinite(b.to)?num(b.to,0):'以上'),base,rate:b.rate,amount:amt});
+    }
+    // 用速算扣除数校验
+    let quickTax=0,quick=0;
+    for(const b of brackets){ if(taxable>b.from){quickTax=taxable*b.rate-b.quick;quick=b.quick;} }
+    if(isFinite(quickTax)&&Math.abs(quickTax-tax)<1) tax=quickTax;
+    return {tax,detail,quick};
+  }
+
+  function bonusTax(bonus){
+    if(bonus<=0) return 0;
+    const m=bonus/12;
+    for(const b of MonthlyBrackets){ if(m<=b.to){ return bonus*b.rate-b.quick; } }
+    return bonus*0.45-15160;
+  }
+
+  function calcChina(p,forcedType){
+    const monthly=parseFloat($(p+'_monthly').value)||0;
+    const months=parseFloat($(p+'_months')?$(p+'_months').value:12)||12;
+    const other=parseFloat($(p+'_other')?$(p+'_other').value:0)||0;
+    const social=parseFloat($(p+'_social').value)||0;
+    const bonus=parseFloat($(p+'_bonus').value)||0;
+    const child=parseFloat($(p+'_child')?$(p+'_child').value:0)||0;
+    const infant=parseFloat($(p+'_infant')?$(p+'_infant').value:0)||0;
+    const elder=parseFloat($(p+'_elder')?$(p+'_elder').value:0)||0;
+    const house=parseFloat($(p+'_house')?$(p+'_house').value:0)||0;
+    const edu=parseFloat($(p+'_edu')?$(p+'_edu').value:0)||0;
+    const medical=parseFloat($(p+'_medical')?$(p+'_medical').value:0)||0;
+    const otherDed=parseFloat($(p+'_otherDed')?$(p+'_otherDed').value:0)||0;
+    let type=forcedType||$(p+'_type').value;
+    const cur='CNY';
+    let taxable,taxRes,detail,grossIncome,deductTotal;
+
+    if(type==='resident'){
+      grossIncome=monthly*months+other;
+      const special=(child+infant+elder+house+edu+otherDed)*months+medical;
+      deductTotal=60000+social*months+special;
+      taxable=Math.max(0,grossIncome-deductTotal);
+      taxRes=progressive(taxable,AnnualBrackets);
+      const bt=bonusTax(bonus);
+      const total=taxRes.tax+bt;
+      $('[data-sum="'+p+'"]').textContent=`居民個人年度匯算 · 綜合所得 ${money(grossIncome,cur)} · 扣除合計 ${money(deductTotal,cur)} · 應納稅所得額 ${money(taxable,cur)}`;
+      renderStats(p,[
+        {k:'基本減除費用',v:money(60000,cur)},
+        {k:'專項 + 附加扣除',v:money(social*months+special,cur)},
+        {k:'應納稅所得額',v:money(taxable,cur),cls:'hl'},
+        {k:'綜合所得稅額',v:money(taxRes.tax,cur)},
+        {k:'年終獎稅額',v:money(bt,cur)},
+        {k:'全年應繳稅額',v:money(total,cur),cls:'ok'}
+      ]);
+      detail=taxRes.detail;
+    } else {
+      // 非居民：每月 5000 減除，按月計稅；勞務報酬等按次
+      const monthTaxable=Math.max(0,monthly-5000);
+      taxRes=progressive(monthTaxable,MonthlyBrackets);
+      const perMonth=taxRes.tax;
+      const total=perMonth*months;
+      grossIncome=monthly*months+other;
+      $('[data-sum="'+p+'"]').textContent=`非居民個人 · 按月計稅 · 每月減除 5,000 元 · 共 ${months} 個月`;
+      renderStats(p,[
+        {k:'每月應納稅所得額',v:money(monthTaxable,cur)},
+        {k:'每月稅額',v:money(perMonth,cur)},
+        {k:'工資稅額合計',v:money(total,cur),cls:'ok'},
+        {k:'其他所得（按次）',v:money(other,cur)},
+        {k:'全年收入',v:money(grossIncome,cur),cls:'hl'}
+      ]);
+      detail=taxRes.detail;
+    }
+    renderBracket(p,detail,cur);
+  }
+
+  function renderStats(p,items){
+    document.querySelector('[data-stats="'+p+'"]').innerHTML=items.map(x=>
+      `<div class="stat ${x.cls||''}"><div class="k">${x.k}</div><div class="v">${x.v}</div></div>`).join('');
+  }
+  function renderBracket(p,detail,cur){
+    if(!detail||!detail.length){ document.querySelector('[data-bracket="'+p+'"]').innerHTML='免稅或無應課稅金額。'; return; }
+    let h='<table><thead><tr><th>級距</th><th>該級金額</th><th>稅率</th><th>稅額</th></tr></thead><tbody>';
+    detail.forEach(d=>{ h+=`<tr><td>${d.label}</td><td>${money(d.base,cur)}</td><td>${num(d.rate*100,0)}%</td><td>${money(d.amount,cur)}</td></tr>`; });
+    h+='</tbody></table>';
+    document.querySelector('[data-bracket="'+p+'"]').innerHTML=h;
+  }
+
+  document.querySelectorAll('[data-calc]').forEach(btn=>btn.addEventListener('click',()=>{
+    const kind=btn.dataset.calc,p=btn.dataset.p;
+    if(kind==='macau') calcMacau(p);
+    else if(kind==='china') calcChina(p);
+    else if(kind==='china-macau'){
+      const days=parseFloat($('cm_days').value)||0;
+      const ov=$('cm_override').value;
+      const type=ov==='auto'?(days>=183?'resident':'nonresident'):ov;
+      calcChina('cm',type);
+      const tip=type==='resident'
+        ? '您在境內居住 '+days+' 天（≥183 天），判定為中國稅務居民，按綜合所得年度計稅。'
+        : '您在境內居住 '+days+' 天（<183 天），判定為非居民，按月計稅（每月減除 5,000 元）。';
+      $('cm_tip').textContent=tip;
+    }
+  }));
+
+  // 非居民月数随身份显示
+  const cwType=$('cw_type');
+  function toggleCw(){ $('cw_monthsWrap').style.display=cwType.value==='resident'?'':'none'; }
+  cwType.addEventListener('change',toggleCw); toggleCw();
+})();
+</script>
+</body>
+</html>

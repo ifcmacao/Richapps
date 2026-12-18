@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0b1220" />
+<title>貸款計算工具 · Richapps</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:rgba(30,41,59,.55); --line:rgba(148,163,184,.18);
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#818cf8;
+    --ok:#4ade80; --warn:#fbbf24; --danger:#f87171; --field:rgba(15,23,42,.75);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{min-height:100vh;display:flex;flex-direction:column;
+    background:radial-gradient(900px 500px at 50% -10%,rgba(56,189,248,.16),transparent 60%),
+      radial-gradient(700px 420px at 90% 10%,rgba(129,140,248,.12),transparent 60%),var(--bg);}
+  a{color:inherit;text-decoration:none}
+  .topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,48px);backdrop-filter:blur(12px);
+    background:rgba(11,18,32,.72);border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
+  .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 0 18px rgba(56,189,248,.45)}
+  .btn{padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;border:1px solid rgba(56,189,248,.45);
+    background:rgba(56,189,248,.12);color:#bae6fd;cursor:pointer;transition:.2s}
+  .btn:hover{background:rgba(56,189,248,.22)}
+  main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(14px,4vw,28px) 60px}
+  .head{margin-bottom:22px}
+  .head h1{font-size:clamp(1.6rem,5vw,2.2rem);margin:0 0 8px;font-weight:800;letter-spacing:.02em}
+  .head p{margin:0;color:var(--muted);line-height:1.7;font-size:14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px}
+  .tab{padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:rgba(148,163,184,.06);color:var(--muted);transition:.2s}
+  .tab.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(129,140,248,.22));
+    border-color:rgba(56,189,248,.45);color:var(--text)}
+  .panel{display:none}.panel.active{display:block}
+  .card{border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,28px);margin-bottom:18px;
+    background:linear-gradient(180deg,var(--card),rgba(15,23,42,.75));box-shadow:0 18px 50px -24px rgba(0,0,0,.9)}
+  .card h2{margin:0 0 4px;font-size:1.12rem}
+  .card .sub{margin:0 0 20px;color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--field);color:var(--text);font-size:14px;outline:none}
+  input:focus,select:focus{border-color:rgba(56,189,248,.6)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .primary{padding:12px 22px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer;border:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0b1220}
+  .ghost{padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(148,163,184,.08);color:var(--text)}
+  .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+  .stat{border:1px solid var(--line);border-radius:14px;padding:16px;background:rgba(15,23,42,.6)}
+  .stat .k{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .stat .v{font-size:clamp(1.05rem,3vw,1.45rem);font-weight:800;letter-spacing:.01em}
+  .stat.hl .v{color:var(--accent)}.stat.ok .v{color:var(--ok)}.stat.warn .v{color:var(--warn)}
+  .tablewrap{overflow:auto;margin-top:18px;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#111a2b}
+  th{color:var(--muted);font-weight:600;background:rgba(148,163,184,.06)}
+  tbody tr:hover td{background:rgba(56,189,248,.05)}
+  tfoot td{font-weight:700;border-bottom:0}
+  .note{font-size:12px;color:#64748b;line-height:1.8;margin-top:14px}
+  .note a{color:var(--accent);text-decoration:underline}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line);
+    color:var(--muted);margin-left:6px}
+  .hint{font-size:12px;color:#64748b;margin-top:5px}
+  footer{text-align:center;color:#64748b;font-size:12px;padding:24px 16px 34px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="logo"></span>Richapps · 理財工具</a>
+  <a class="btn" href="../downloads.html">📥 下載頁</a>
+</header>
+
+<main>
+  <div class="head">
+    <h1>貸款計算工具</h1>
+    <p>支援固定／浮動利率、多種還款方式與稅費口徑；提供月供、可貸額度、提前還款、實際年利率（IRR/APR）等查詢。所有計算在本機完成，不上传任何資料。</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="repay">還款與月供</button>
+    <button class="tab" data-tab="reverse">額度／期限反推</button>
+    <button class="tab" data-tab="early">提前還款</button>
+    <button class="tab" data-tab="compare">方案比較</button>
+  </div>
+
+  <!-- 还款与月供 -->
+  <section class="panel active" id="repay">
+    <div class="card">
+      <h2>parameters 參數設定</h2>
+      <p class="sub">利率口徑：固定利率或「基準 + 加點」；稅費口徑可自訂。</p>
+      <div class="grid">
+        <div><label>幣種</label><select id="r_cur"><option>MOP 澳門元</option><option>CNY 人民幣</option><option>HKD 港元</option><option>USD 美元</option></select></div>
+        <div><label>貸款本金</label><input id="r_p" type="number" value="1000000" min="0" step="1000"></div>
+        <div><label>還款方式</label><select id="r_method">
+          <option value="annuity">等額本息（按月固定）</option>
+          <option value="principal">等額本金（遞減）</option>
+          <option value="interest">先息後本</option>
+          <option value="bullet">一次性還本付息</option>
+          <option value="balloon">氣球貸（部分本金到期）</option>
+        </select></div>
+        <div><label>年限</label><input id="r_years" type="number" value="20" min="1" step="1"></div>
+        <div><label>利率類型</label><select id="r_rateType">
+          <option value="fixed">固定利率</option>
+          <option value="float">浮動（基準 + 加點）</option>
+        </select></div>
+        <div><label>年利率 %（固定）</label><input id="r_rate" type="number" value="5.5" step="0.01"></div>
+        <div id="r_baseWrap" style="display:none"><label>基準利率 %（如 LPR／HIBOR）</label><input id="r_base" type="number" value="3.5" step="0.01"></div>
+        <div id="r_spreadWrap" style="display:none"><label>加點 %（可為負）</label><input id="r_spread" type="number" value="1.0" step="0.01"></div>
+        <div><label>還款頻率</label><select id="r_freq"><option value="12">每月</option><option value="4">每季</option><option value="2">每半年</option><option value="1">每年</option></select></div>
+        <div><label>手續費 %（一次性）</label><input id="r_fee" type="number" value="1" step="0.01"></div>
+        <div><label>印花稅／其他稅費 %</label><input id="r_tax" type="number" value="0" step="0.01"></div>
+        <div><label>利息稅／預扣稅 %（每期）</label><input id="r_intTax" type="number" value="0" step="0.01"></div>
+        <div id="r_balloonWrap" style="display:none"><label>到期歸還本金比例 %</label><input id="r_balloon" type="number" value="30" step="1"></div>
+      </div>
+      <div class="row"><button class="primary" id="r_calc">計算</button><button class="ghost" id="r_reset">重設</button></div>
+    </div>
+    <div class="card">
+      <h2>計算結果</h2>
+      <p class="sub" id="r_summary">—</p>
+      <div class="results" id="r_stats"></div>
+      <div class="tablewrap" id="r_tableWrap" style="display:none"><table id="r_table"></table></div>
+      <p class="note">實際年利率（APR）以內部收益率 IRR 計演算法，已計入手續費與稅費；若含利息稅，月供為稅前口徑。計算結果僅供參考，最终以貸款機構合約為準。</p>
+    </div>
+  </section>
+
+  <!-- 反推 -->
+  <section class="panel" id="reverse">
+    <div class="card">
+      <h2>額度／期限反推</h2>
+      <p class="sub">已知其中兩項，求第三項。選擇目標後填寫其餘欄位。</p>
+      <div class="grid">
+        <div><label>求解目標</label><select id="v_solve">
+          <option value="payment">求每期還款額</option>
+          <option value="principal">求可貸本金</option>
+          <option value="years">求所需年限</option>
+        </select></div>
+        <div><label>幣種</label><select id="v_cur"><option>MOP 澳門元</option><option>CNY 人民幣</option><option>HKD 港元</option><option>USD 美元</option></select></div>
+        <div><label>還款方式</label><select id="v_method"><option value="annuity">等額本息</option><option value="principal">等額本金（首期）</option><option value="interest">先息後本</option></select></div>
+        <div id="v_pWrap"><label>貸款本金</label><input id="v_p" type="number" value="1000000" min="0"></div>
+        <div id="v_yearsWrap"><label>年限</label><input id="v_years" type="number" value="20" min="1"></div>
+        <div id="v_payWrap" style="display:none"><label>目標每期還款額</label><input id="v_pay" type="number" value="6000" min="0"></div>
+        <div><label>年利率 %</label><input id="v_rate" type="number" value="5" step="0.01"></div>
+        <div><label>每年還款次數</label><select id="v_freq"><option value="12">12（每月）</option><option value="4">4（每季）</option><option value="1">1（每年）</option></select></div>
+      </div>
+      <div class="row"><button class="primary" id="v_calc">計算</button></div>
+      <div class="results" id="v_stats" style="margin-top:18px"></div>
+      <p class="note" id="v_note"></p>
+    </div>
+  </section>
+
+  <!-- 提前还款 -->
+  <section class="panel" id="early">
+    <div class="card">
+      <h2>提前還款分析</h2>
+      <p class="sub">比較原計劃與提前還款後的差異，計算節省利息。</p>
+      <div class="grid">
+        <div><label>幣種</label><select id="e_cur"><option>MOP 澳門元</option><option>CNY 人民幣</option><option>HKD 港元</option><option>USD 美元</option></select></div>
+        <div><label>原貸款本金</label><input id="e_p" type="number" value="1000000"></div>
+        <div><label>原年利率 %</label><input id="e_rate" type="number" value="5" step="0.01"></div>
+        <div><label>原年限</label><input id="e_years" type="number" value="20"></div>
+        <div><label>還款方式</label><select id="e_method"><option value="annuity">等額本息</option><option value="principal">等額本金</option></select></div>
+        <div><label>已還期數（月）</label><input id="e_done" type="number" value="36" min="0"></div>
+        <div><label>提前還款金額</label><input id="e_amount" type="number" value="200000" min="0"></div>
+        <div><label>違約金／手續費 %</label><input id="e_penalty" type="number" value="0" step="0.01"></div>
+        <div><label>處理方式</label><select id="e_mode"><option value="shorten">縮短年限，月供不變</option><option value="reduce">月供減少，年限不變</option></select></div>
+      </div>
+      <div class="row"><button class="primary" id="e_calc">計算</button></div>
+      <div class="results" id="e_stats" style="margin-top:18px"></div>
+      <p class="note">節省利息以「原計劃剩餘利息」減「提前還款後利息 + 違約金」估算，假設利率不變。</p>
+    </div>
+  </section>
+
+  <!-- 方案比较 -->
+  <section class="panel" id="compare">
+    <div class="card">
+      <h2>方案比較</h2>
+      <p class="sub">並列比較固定／浮動、不同年限或還款方式的總成本。</p>
+      <div class="grid">
+        <div><label>幣種</label><select id="c_cur"><option>MOP 澳門元</option><option>CNY 人民幣</option><option>HKD 港元</option><option>USD 美元</option></select></div>
+        <div><label>貸款本金</label><input id="c_p" type="number" value="1000000"></div>
+        <div><label>方案 A 年利率 %</label><input id="c_ra" type="number" value="4.5" step="0.01"></div>
+        <div><label>方案 A 年限</label><input id="c_ya" type="number" value="20"></div>
+        <div><label>方案 A 方式</label><select id="c_ma"><option value="annuity">等額本息</option><option value="principal">等額本金</option></select></div>
+        <div><label>方案 B 年利率 %</label><input id="c_rb" type="number" value="5.5" step="0.01"></div>
+        <div><label>方案 B 年限</label><input id="c_yb" type="number" value="30"></div>
+        <div><label>方案 B 方式</label><select id="c_mb"><option value="annuity">等額本息</option><option value="principal">等額本金</option></select></div>
+      </div>
+      <div class="row"><button class="primary" id="c_calc">比較</button></div>
+      <div class="tablewrap" id="c_tableWrap" style="display:none"><table id="c_table"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer>Richapps · 理財工具系列 · 資料一律本機處理</footer>
+
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const fmt=(n,c)=>{ if(!isFinite(n)) return '—'; try{return new Intl.NumberFormat('zh-Hant',{style:'currency',currency:c||'MOP',maximumFractionDigits:2}).format(n);}catch(e){return n.toFixed(2);} };
+  const num=(n,d)=>Number(n).toLocaleString('zh-Hant',{minimumFractionDigits:d===undefined?2:d,maximumFractionDigits:d===undefined?2:d});
+
+  // tabs
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); $(''+t.dataset.tab).classList.add('active');
+  }));
+
+  function effectiveRate(){ return $('r_rateType').value==='float' ? (parseFloat($('r_base').value)+parseFloat($('r_spread').value)) : parseFloat($('r_rate').value); }
+  function toggleRate(){
+    const f=$('r_rateType').value==='float';
+    $('r_baseWrap').style.display=f?'':'none'; $('r_spreadWrap').style.display=f?'':'none';
+    $('r_rate').disabled=f;
+  }
+  $('r_rateType').addEventListener('change',toggleRate); toggleRate();
+  function toggleBalloon(){ $('r_balloonWrap').style.display=$('r_method').value==='balloon'?'':'none'; }
+  $('r_method').addEventListener('change',toggleBalloon); toggleBalloon();
+  function toggleReverse(){
+    const s=$('v_solve').value;
+    $('v_pWrap').style.display=s==='principal'?'none':'';
+    $('v_yearsWrap').style.display=s==='years'?'none':'';
+    $('v_payWrap').style.display=s==='payment'?'none':'';
+  }
+  $('v_solve').addEventListener('change',toggleReverse); toggleReverse();
+
+  // 生成还款计划
+  // 返回 {rows, firstPay, totalPay, totalInterest, totalTax}
+  function schedule(P, annualRatePct, years, freq, method, opts){
+    opts=opts||{};
+    const n=Math.max(1,Math.round(years*freq));
+    const r=annualRatePct/100/freq;
+    const intTax=(opts.intTax||0)/100;
+    const balloonAmt=P*((opts.balloon||0)/100);
+    const rows=[]; let bal=P; let totalInterest=0,totalTax=0,totalPay=0;
+    // 预付固定还款额（annuity / principal 首期 / balloon）
+    let fixedPay=0;
+    if(method==='annuity') fixedPay=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+    else if(method==='principal') fixedPay=P/n+P*r;
+    else if(method==='balloon') fixedPay=r===0?(P-balloonAmt)/n:(P*Math.pow(1+r,n)-balloonAmt)*r/(Math.pow(1+r,n)-1);
+    for(let k=1;k<=n;k++){
+      let interest=0,prin=0,pay=0;
+      const extra=(opts.extraAt&&opts.extraAt===k)?(opts.extraAmount||0):0;
+      if(method==='bullet'){
+        // 一次性还本付息：期内不还款，到期单利结算
+        interest=(k===n)?P*r*n:0; prin=(k===n)?P:0; pay=(k===n)?P+interest:0;
+      } else if(method==='interest'){
+        interest=bal*r; prin=(k===n)?bal:0; pay=interest+prin;
+      } else if(method==='principal'){
+        interest=bal*r; prin=P/n;
+      } else if(method==='annuity'||method==='balloon'){
+        interest=bal*r; prin=fixedPay-interest;
+        if(k===n){ prin=bal; }
+      }
+      if(extra>0){ prin+=extra; }
+      if(prin>bal) prin=bal;
+      if(prin<0) prin=0;
+      interest=Math.max(0,bal*r);
+      pay=prin+interest;
+      const tax=interest*intTax;
+      bal=Math.max(0,bal-prin);
+      rows.push({k,prin,interest,tax,pay,bal});
+      totalPay+=pay; totalInterest+=interest; totalTax+=tax;
+    }
+    return {rows,firstPay:rows.length?rows[0].pay:0,totalPay,totalInterest,totalTax};
+  }
+
+  // IRR via bisection on monthly cashflows
+  function irr(cfs){
+    const npv=r=>cfs.reduce((s,cf,i)=>s+cf/Math.pow(1+r,i),0);
+    let lo=-0.99,hi=1;
+    if(npv(lo)*npv(hi)>0) return NaN;
+    for(let i=0;i<200;i++){ const mid=(lo+hi)/2; if(npv(lo)*npv(mid)<=0) hi=mid; else lo=mid; }
+    return (lo+hi)/2;
+  }
+
+  function renderStats(el,items){ el.innerHTML=items.map(x=>`<div class="stat ${x.cls||''}"><div class="k">${x.k}</div><div class="v">${x.v}</div></div>`).join(''); }
+  function renderTable(el,rows,c,freq){
+    const f=freq===12?'月':freq===4?'季':freq===2?'半年':'年';
+    let h='<thead><tr><th>期數</th><th>本金</th><th>利息</th><th>稅額</th><th>還款額</th><th>剩餘本金</th></tr></thead><tbody>';
+    rows.forEach(r=>{ h+=`<tr><td>第 ${r.k} 期</td><td>${num(r.prin)}</td><td>${num(r.interest)}</td><td>${num(r.tax)}</td><td>${num(r.pay)}</td><td>${num(r.bal)}</td></tr>`; });
+    const tp=rows.reduce((s,r)=>s+r.pay,0),ti=rows.reduce((s,r)=>s+r.interest,0),tt=rows.reduce((s,r)=>s+r.tax,0);
+    h+=`</tbody><tfoot><tr><td>合計</td><td>${num(rows.reduce((s,r)=>s+r.prin,0))}</td><td>${num(ti)}</td><td>${num(tt)}</td><td>${num(tp)}</td><td>—</td></tr></tfoot>`;
+    el.innerHTML=h;
+  }
+
+  // 还款
+  $('r_calc').addEventListener('click',()=>{
+    const P=parseFloat($('r_p').value)||0, years=parseFloat($('r_years').value)||1;
+    const freq=parseInt($('r_freq').value), method=$('r_method').value, cur=$('r_cur').value.split(' ')[0];
+    const rate=effectiveRate(), fee=(parseFloat($('r_fee').value)||0)/100, tax=(parseFloat($('r_tax').value)||0)/100;
+    const intTax=parseFloat($('r_intTax').value)||0, balloon=parseFloat($('r_balloon').value)||0;
+    if(P<=0){ $('r_stats').innerHTML='<div class="stat warn"><div class="v">請輸入有效本金</div></div>'; return; }
+    const s=schedule(P,rate,years,freq,method,{intTax,balloon});
+    const upfront=P*(fee+tax);
+    const cfs=[-P+upfront]; s.rows.forEach(r=>cfs.push(r.pay));
+    const monthlyIrr=irr(cfs);
+    const apr=isFinite(monthlyIrr)?(Math.pow(1+monthlyIrr,freq)-1)*100:NaN;
+    const methodName={annuity:'等額本息',principal:'等額本金',interest:'先息後本',bullet:'一次性還本付息',balloon:'氣球貸'}[method];
+    $('r_summary').textContent=`${methodName} · ${num(P,0)} ${cur} · 年利率 ${num(rate)}% · ${years} 年（共 ${s.rows.length} 期）`;
+    renderStats($('r_stats'),[
+      {k:'首期還款額',v:fmt(s.firstPay,cur),cls:'hl'},
+      {k:'利息總額',v:fmt(s.totalInterest,cur)},
+      {k:'稅費總額',v:fmt(s.totalTax+upfront,cur),cls:'warn'},
+      {k:'還款總額',v:fmt(s.totalPay,cur)},
+      {k:'實際年利率 APR',v:isFinite(apr)?num(apr)+'%':'—',cls:'ok'}
+    ]);
+    $('r_tableWrap').style.display=''; renderTable($('r_table'),s.rows,cur,freq);
+  });
+  $('r_reset').addEventListener('click',()=>{ ['r_p','r_years','r_rate','r_base','r_spread','r_fee','r_tax','r_intTax','r_balloon'].forEach(id=>$(id).value=({r_p:1000000,r_years:20,r_rate:5.5,r_base:3.5,r_spread:1,r_fee:1,r_tax:0,r_intTax:0,r_balloon:30})[id]); $('r_stats').innerHTML=''; $('r_tableWrap').style.display='none'; });
+
+  // 反推
+  $('v_calc').addEventListener('click',()=>{
+    const solve=$('v_solve').value, method=$('v_method').value, freq=parseInt($('v_freq').value);
+    const r=(parseFloat($('v_rate').value)||0)/100/freq, cur=$('v_cur').value.split(' ')[0];
+    let html='',note='';
+    if(solve==='payment'){
+      const P=parseFloat($('v_p').value)||0, years=parseFloat($('v_years').value)||1, n=Math.round(years*freq);
+      let pay;
+      if(method==='annuity') pay=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+      else if(method==='principal') pay=P/n+P*r;
+      else pay=P*r;
+      html=`<div class="stat hl"><div class="k">每期還款額（${freq===12?'月':freq===4?'季':'年'}）</div><div class="v">${fmt(pay,cur)}</div></div>
+            <div class="stat"><div class="k">總還款</div><div class="v">${fmt(pay*n,cur)}</div></div>`;
+      note=`等額本息首末期還款相同；等額本金顯示首期金額，之後逐期遞減。`;
+    } else if(solve==='principal'){
+      const pay=parseFloat($('v_pay').value)||0, years=parseFloat($('v_years').value)||1, n=Math.round(years*freq);
+      let P;
+      if(method==='annuity') P=r===0?pay*n:pay*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
+      else if(method==='principal') P=pay/(1/n+r);
+      else P=pay/r;
+      html=`<div class="stat hl"><div class="k">可貸本金</div><div class="v">${fmt(P,cur)}</div></div>
+            <div class="stat"><div class="k">總還款</div><div class="v">${fmt(pay*n,cur)}</div></div>`;
+      note=`按目標每期還款額與利率反推，未計入手續費與稅費。`;
+    } else {
+      const P=parseFloat($('v_p').value)||0, pay=parseFloat($('v_pay').value)||0;
+      const n=r===0?Math.ceil(P/pay):Math.ceil(-Math.log(1-P*r/pay)/Math.log(1+r));
+      const years=n/freq;
+      html=`<div class="stat hl"><div class="k">所需期數</div><div class="v">${n}</div></div>
+            <div class="stat"><div class="k">約合年限</div><div class="v">${num(years,1)} 年</div></div>`;
+      note=`等額本息口徑；若 pay ≤ 本金×利率 則無法還清。`;
+    }
+    $('v_stats').innerHTML=html; $('v_note').textContent=note;
+  });
+
+  // 提前还款
+  $('e_calc').addEventListener('click',()=>{
+    const P=parseFloat($('e_p').value)||0, rate=parseFloat($('e_rate').value)||0, years=parseFloat($('e_years').value)||20;
+    const done=parseInt($('e_done').value)||0, amt=parseFloat($('e_amount').value)||0, penalty=(parseFloat($('e_penalty').value)||0)/100;
+    const method=$('e_method').value, mode=$('e_mode').value, cur=$('e_cur').value.split(' ')[0];
+    const orig=schedule(P,rate,years,12,method);
+    let bal=orig.rows[done]?orig.rows[done].bal:(P);
+    const fee=amt*penalty, net=amt-fee;
+    bal=Math.max(0,bal-net);
+    const pay=orig.firstPay;
+    const remainOrig=orig.rows.slice(done).reduce((s,r)=>s+r.interest,0);
+    let newInterest=0,newPay=pay,newMonths=0;
+    const r=rate/100/12;
+    if(mode==='shorten'){
+      if(bal<=0){newMonths=0;newInterest=0;}
+      else { newMonths=Math.ceil(-Math.log(1-bal*r/pay)/Math.log(1+r)); newInterest=newMonths*pay-bal; }
+    } else {
+      const n=orig.rows.length-done;
+      if(r===0){newPay=bal/Math.max(1,n);newInterest=0;}
+      else {newPay=bal*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);newInterest=newPay*n-bal;}
+    }
+    const saved=remainOrig-(newInterest+fee);
+    renderStats($('e_stats'),[
+      {k:'提前還款時剩餘本金',v:fmt(bal+net,cur)},
+      {k:'違約金／手續費',v:fmt(fee,cur),cls:'warn'},
+      {k:'原計劃剩餘利息',v:fmt(remainOrig,cur)},
+      {k:'提前後利息＋費用',v:fmt(newInterest+fee,cur)},
+      {k:'預計節省利息',v:fmt(saved,cur),cls:saved>=0?'ok':'warn'},
+      {k:'新還款額／期數',v:(mode==='shorten'?fmt(newPay,cur)+' · '+newMonths+' 期':fmt(newPay,cur)+' · '+ (orig.rows.length-done)+' 期'),cls:'hl'}
+    ]);
+  });
+
+  // 比较
+  $('c_calc').addEventListener('click',()=>{
+    const P=parseFloat($('c_p').value)||0, cur=$('c_cur').value.split(' ')[0];
+    const A=schedule(P,parseFloat($('c_ra').value)||0,parseFloat($('c_ya').value)||1,12,$('c_ma').value);
+    const B=schedule(P,parseFloat($('c_rb').value)||0,parseFloat($('c_yb').value)||1,12,$('c_mb').value);
+    const rowsA=A.rows,rowsB=B.rows;
+    let h='<thead><tr><th>指標</th><th>方案 A</th><th>方案 B</th><th>差異 (A−B)</th></tr></thead><tbody>';
+    const add=(k,a,b,f)=>{h+=`<tr><td>${k}</td><td>${a}</td><td>${b}</td><td>${f}</td></tr>`;};
+    add('首期還款',fmt(A.firstPay,cur),fmt(B.firstPay,cur),fmt(A.firstPay-B.firstPay,cur));
+    add('利息總額',fmt(A.totalInterest,cur),fmt(B.totalInterest,cur),fmt(A.totalInterest-B.totalInterest,cur));
+    add('還款總額',fmt(A.totalPay,cur),fmt(B.totalPay,cur),fmt(A.totalPay-B.totalPay,cur));
+    add('總期數',rowsA.length,rowsB.length,rowsA.length-rowsB.length);
+    h+='</tbody>';
+    $('c_table').innerHTML=h; $('c_tableWrap').style.display='';
+  });
+})();
+</script>
+</body>
+</html>

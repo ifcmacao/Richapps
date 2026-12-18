@@ -16,11 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # cloudflare/pages-action 已因 CVE-2026-11325 于 2026-09-18 下架，
+      # 迁移到官方 wrangler-action@v4（Direct Upload）。
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: richapps
-          directory: .
+          command: pages deploy . --project-name=richapps --branch=main
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

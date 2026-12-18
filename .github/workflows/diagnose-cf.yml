@@ -1,0 +1,28 @@
+name: Diagnose CF Token (temporary)
+on: workflow_dispatch
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Cloudflare token scopes
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          echo "===== 1. TOKEN VERIFY ====="
+          curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            https://api.cloudflare.com/client/v4/user/tokens/verify
+          echo ""
+          echo "===== 2. ACCOUNTS ====="
+          curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts
+          echo ""
+          echo "===== 3. PAGES PROJECTS (target account) ====="
+          curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCT/pages/projects"
+          echo ""
+          echo "===== 4. TOKEN PERMISSIONS (target account) ====="
+          curl -s -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCT/tokens"
+          echo ""
